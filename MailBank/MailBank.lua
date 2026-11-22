@@ -661,7 +661,7 @@ local function MakeBaganatorButton()
 			for name in pairs(MailBankDB.chars) do
 				if name:match("^[^-]+") == who then View(name) return end
 			end
-			View(who .. "-" .. GetRealmName()) -- not remembered: shows an empty inbox with a note
+			View(who .. "-" .. (GetRealmName() or "")) -- not remembered: shows an empty inbox with a note
 		end, window)
 	end
 	if Baganator.API.RequestLayoutUpdate then Baganator.API.RequestLayoutUpdate() end
@@ -708,10 +708,21 @@ events:SetScript("OnEvent", function(self, event, arg1)
 			MailBankDB.chars = MailBankDB.chars or {} -- "Name-Realm" -> { time, money, items } as last seen in its mailbox
 			local name, surname = UnitName("player")
 			local sep = Constants and Constants.CharacterNameSeparatorConsts and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " "
-			charKey = ((surname and surname ~= "") and (name .. sep .. surname) or name) .. "-" .. GetRealmName()
-			-- older versions remembered the inbox under the first name only; drop that (saved again at the next mailbox)
-			local old = name .. "-" .. GetRealmName()
-			if old ~= charKey then MailBankDB.chars[old] = nil end
+			local fullName = (surname and surname ~= "") and (name .. sep .. surname) or name
+			local realm = GetRealmName() or ""
+			charKey = fullName .. "-" .. realm
+			if realm == "" then
+				-- since the game update of 2026-11-22 the realm name is empty: take the remembered inbox
+				-- with the same name and surname (whatever realm it was saved with)
+				for key in pairs(MailBankDB.chars) do
+					if key:sub(1, #fullName + 1) == fullName .. "-" and key ~= fullName .. "-" then charKey = key break end
+				end
+				if charKey ~= fullName .. "-" then MailBankDB.chars[fullName .. "-"] = nil end -- a copy saved without the realm
+			else
+				-- older versions remembered the inbox under the first name only; drop that (saved again at the next mailbox)
+				local old = name .. "-" .. realm
+				if old ~= charKey then MailBankDB.chars[old] = nil end
+			end
 			SIZE = MailBankDB.size or DEFAULT_SIZE
 			MakeBaganatorButton() -- Baganator is loaded before this addon (OptionalDeps in the .toc)
 		end
