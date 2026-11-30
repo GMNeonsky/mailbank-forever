@@ -2,13 +2,13 @@
 
 **All items from your mailbox in one window, like one big bag.**
 
-Mail Bank is a World of Warcraft addon for the Forever client. It opens a window next to the mailbox that shows every item attached to the mails in your inbox. A click takes the item, without opening the mails one by one.
+Mail Bank is a World of Warcraft addon for the Forever client. When you open a mailbox, a window opens next to it with every item attached to every mail in your inbox, in one grid, like a bag. A click takes the item. No more opening mails one by one to find the one with the cloth in it.
 
 ---
 
 **Project status:** Early version, before 0.1. It is used daily by the author and a few guild mates.
 
-**Transparency:** Mail Bank is written entirely by AI. All of the code and this documentation were produced by an AI coding assistant (Claude); the maintainer is not a programmer and did not write any of it by hand. His part was deciding what the addon should do, testing every change in the game and reporting what was wrong. The code is one Lua file, kept readable and commented so that it can be inspected directly.
+**Transparency:** Mail Bank is written entirely by AI. All of the code and this documentation were produced by an AI coding assistant (Claude). The maintainer is not a programmer and did not write any of it by hand. His part was deciding what the addon should do, testing every change in the game and reporting what was wrong. The code is one Lua file, kept readable and commented so that anyone can check it.
 
 **Credits:** The expiry marks, the sender in the tooltip, the money total and the grey C.O.D. / GM items follow the Bankbox addon by Siz.
 
@@ -16,42 +16,124 @@ Mail Bank is a World of Warcraft addon for the Forever client. It opens a window
 
 ---
 
-## What it does
+## Contents
 
-- Shows every item from all mails in the inbox in one grid, next to the mailbox.
-- Takes one stack with a left click, and every stack of the same item with a right click.
-- Keeps the items in their places while you take them: a taken item leaves an empty place. The items are put in order again the next time the window opens.
-- Has a search box that looks in the item's name, its type and the whole text of its tooltip (for example `crafting reagent`, `cloth` or `use:`). Every word typed must be found. Items that do not match are dimmed and stay where they are.
-- Marks items from mails that expire soon: a red frame under 10 days, a countdown under 3 days.
-- Shows the sender and the time left in the tooltip.
-- Shows the total of the money in the inbox.
-- Remembers the inbox of every character that opens its mailbox. A drop-down in the window shows the remembered inbox of your other characters (view only, as it was when that character last looked).
-- Grows with the number of items: 8 wide and up to 12 rows, then wider (up to 16), then it scrolls.
-- Links an item in chat with Shift + click, like in bags.
+- [The idea in one minute](#the-idea-in-one-minute)
+- [Install](#install)
+- [Clicks](#clicks)
+- [What you see in the window](#what-you-see-in-the-window)
+- [Search](#search)
+- [Your other characters' mail](#your-other-characters-mail)
+- [It never pays and never deletes](#it-never-pays-and-never-deletes)
+- [Chat commands](#chat-commands)
+- [With Baganator](#with-baganator)
+- [Questions and problems](#questions-and-problems)
+- [Requirements](#requirements)
 
-## What it is not
+---
 
-- Not a mail collector. It does not take money and it does not open or delete mails.
-- It never pays for anything. Items from cash on delivery (C.O.D.) and GM mails are shown grey and cannot be taken from this window; open the mail in the inbox for those.
+## The idea in one minute
+
+1. You walk to a mailbox and open it.
+2. Next to the mailbox, the **Mail Bank** window opens. It shows every item from all your mails at once.
+3. **Left click** an item: that stack goes into your bags.
+4. **Right click** an item: every stack of that item from all mails goes into your bags, one after another.
+
+That is it. There is nothing to set up.
+
+What Mail Bank is **not**:
+
+- Not a "take everything" button. It takes only what you click.
+- It does not take money from mails. Use the game's inbox for that.
 
 ## Install
 
-1. Download this repository.
-2. Copy the folder `MailBank` into `World of Warcraft/_forever_/Interface/AddOns/`.
+1. Download this repository (on the web page: Code / Download ZIP, then unpack it).
+2. Copy the folder `MailBank` (the one with `MailBank.toc` inside) into `World of Warcraft/_forever_/Interface/AddOns/`.
 3. Start the game.
+4. On the character screen, under **AddOns**, check that Mail Bank is enabled.
 
-## Use
+The remembered inboxes and settings are stored by the game in `WTF/Account/<account>/SavedVariables/MailBank.lua`, not in the addon folder.
 
-Open a mailbox. The Mail Bank window opens next to it. The **Mail Bank** tab under the mailbox shows and hides the window; the choice is remembered.
+## Clicks
 
-- **Left click:** take that stack.
-- **Right click:** take every stack of that item, one after another. It stops when the bags are full.
-- **Shift + click:** link the item in chat.
-- `/mailbank` opens the window anywhere. Away from a mailbox it shows your inbox as it was when you last opened a mailbox (view only); there the window can be dragged and Escape closes it. With [Baganator](https://www.curseforge.com/wow/addons/baganator) there is also a Mail Bank button at the top of the bag window. Choosing a character in Baganator's All Characters list also switches the open Mail Bank window to that character.
-- `/mailbank size 42` sets the icon size (24 - 80, default 42).
-- `/mailbank forget` forgets the remembered inbox of the character chosen in the drop-down.
+| Click | What it does |
+|---|---|
+| Left click | Takes that one stack. |
+| Right click | Takes every stack of that item from all mails, one after another. It stops when your bags are full. |
+| Shift + click | Links the item in chat, like in your bags. |
+| Hover | Tooltip of the item, plus who sent it and how long the mail has left. |
+
+Items only **move into your bags**. Nothing is used, equipped or sold.
+
+## What you see in the window
+
+- **The grid** holds every item from every mail. It starts 8 wide, grows up to 12 rows, then gets wider (up to 16), then it scrolls.
+- **Items keep their places** while the window is open. A taken item leaves an empty place, so the next item is not suddenly under your mouse. Everything is put in order again the next time you open the mailbox.
+- **A red frame** around an item: its mail runs out in less than 10 days. **A countdown** on it (`2d`, `5h`): less than 3 days. When a mail runs out, the game sends it back or deletes it, so take these first.
+- **Grey items** come from cash-on-delivery (C.O.D.) or GM mails. They cannot be taken here, see [below](#it-never-pays-and-never-deletes).
+- **The money total** at the bottom is the money waiting in your mails (not counting C.O.D.).
+- **The Mail Bank tab** under the mailbox shows and hides the window. The choice is remembered, so if you hide it, it stays hidden next time too.
+
+## Search
+
+The search box looks in an item's **name**, its **type** and the **whole text of its tooltip**. So you can search for things like:
+
+- `cloth`, `ore`, `potion`
+- `crafting reagent`
+- `use:` (everything with a "Use:" effect)
+- `bind on equip`
+
+Every word you type must be found. Items that do not match are dimmed, but stay where they are.
+
+## Your other characters' mail
+
+Every time a character opens its mailbox, Mail Bank remembers what was in it.
+
+- The **drop-down** in the window's header switches to the remembered inbox of another character. This is **view only**, as it was when that character last opened its mailbox. You cannot take anything from there, of course.
+- **`/mailbank`** opens the window **anywhere**, away from a mailbox. It then shows your own inbox as it was when you last opened a mailbox, also view only. Away from the mailbox the window can be dragged (the place is remembered) and Escape closes it.
+
+Handy for "where did I send those herbs?" without walking to a mailbox on every character.
+
+## It never pays and never deletes
+
+Mail Bank is careful with your mail:
+
+- It **never pays for anything**. Items from C.O.D. mails are shown grey and a click on them does nothing. To pay for one, open the mail in the game's inbox.
+- Items from **GM mails** are grey too. Open those in the game's inbox.
+- It **never takes money** from mails.
+- It **never deletes or returns** a mail. A mail disappears only when you have taken everything out of it, and that is done by the game itself, as always.
+
+## Chat commands
+
+| Command | What it does |
+|---|---|
+| `/mailbank` | Opens or closes the window, also away from a mailbox (view only there). |
+| `/mailbank size 42` | Sets the size of the item buttons (24 to 80, default 42). |
+| `/mailbank forget` | Forgets the remembered inbox of the character chosen in the drop-down (for a character you deleted, for example). |
+
+## With Baganator
+
+Mail Bank works without any other addon. If you use the bag addon [Baganator](https://www.curseforge.com/wow/addons/baganator), you also get:
+
+- a **Mail Bank button** at the top of Baganator's bag window, which opens Mail Bank anywhere;
+- choosing a character in Baganator's **All Characters** list also switches an open Mail Bank window to that character.
+
+## Questions and problems
+
+**The window does not open at the mailbox.**
+Click the **Mail Bank** tab under the mailbox. You probably hid it last time.
+
+**A right click stopped before taking everything.**
+Your bags are full, or the item is unique and you already have one. Make room and right click again.
+
+**Some items are grey and nothing happens when I click them.**
+They are from a C.O.D. or GM mail. Open that mail in the game's inbox.
+
+**Not all my mail is there.**
+The game sends addons only the first 50 mails of the inbox. Take some, close the mailbox and open it again to see the rest.
 
 ## Requirements
 
 - World of Warcraft, Forever client (interface 16001).
-- No other addons or libraries.
+- No other addons or libraries. [Baganator](https://www.curseforge.com/wow/addons/baganator) is optional.
