@@ -39,6 +39,7 @@ local totalMoney = 0 -- money in the inbox (C.O.D. mails not counted)
 local buttons = {}
 local filter = ""
 local busy = 0       -- > 0: a take was sent to the server, waiting for the inbox to update
+local takeSerial = 0 -- number of the last take sent (tells the 3 s timer of each take apart)
 local takeAll        -- itemID being taken stack after stack (right click), nil = none
 local charKey        -- "Name Surname-Realm" of the character you are on (Forever: first names are not unique)
 local viewing        -- nil = your own inbox; "Name-Realm" = the remembered inbox of another character (view only)
@@ -373,20 +374,35 @@ local function Reread(stopTaking)
 	Refresh()
 end
 
+-- the game is still busy with the last mail command (a take, the deletion of an emptied mail)
+local function MailPending()
+	return C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending()
+end
+
 -- a take is on its way; if the inbox does not update in 3 s, stop waiting
 local function Take(slot)
+	if not inboxLoaded then return end -- the inbox has not come from the server yet: places may be wrong
 	-- mails move up when one above is emptied and deleted: make sure this place still holds this item
 	if GetInboxItemLink(slot.mail, slot.attach) ~= slot.link then
 		takeAll = nil
 		Reread(true)
 		return
 	end
-	busy = busy + 1
-	local mine = busy
+	-- and never from a C.O.D. or GM mail, checked again right now (taking from a C.O.D. mail pays for it)
+	local _, _, _, _, _, cod, _, _, _, _, _, _, isGM = GetInboxHeaderInfo(slot.mail)
+	if (cod and cod > 0) or isGM then
+		takeAll = nil
+		Reread(true)
+		return
+	end
+	takeSerial = takeSerial + 1
+	local mine = takeSerial
+	busy = 1
 	slot.taking = true
 	TakeInboxItem(slot.mail, slot.attach)
 	C_Timer.After(3, function()
-		if busy == mine then
+		-- still waiting for THIS take (no inbox update since, no newer take): give up
+		if busy > 0 and takeSerial == mine then
 			busy, takeAll = 0, nil
 			Reread(true)
 		end
@@ -396,7 +412,7 @@ end
 -- right click: take the next stack of the same item, until there is none
 local function ContinueTakeAll()
 	if not takeAll or busy > 0 or not window:IsShown() then return end
-	if C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending() then
+	if MailPending() then
 		C_Timer.After(0.2, ContinueTakeAll)
 		return
 	end
@@ -448,7 +464,7 @@ local function OnClick(self, mouseButton)
 		UIErrorsFrame:AddMessage("Cash on delivery: open the mail in the inbox to pay and take it.", 1, 0.5, 0.25)
 		return
 	end
-	if busy > 0 or takeAll then return end
+	if busy > 0 or takeAll or MailPending() then return end
 	if mouseButton == "RightButton" then takeAll = slot.itemID end
 	Take(slot)
 end
@@ -701,7 +717,13 @@ events:RegisterEvent("MAIL_CLOSED")
 events:RegisterEvent("MAIL_INBOX_UPDATE")
 events:RegisterEvent("MAIL_FAILED")
 events:RegisterEvent("UI_ERROR_MESSAGE")
-events:SetScript("OnEvent", function(self, event, arg1)
+-- error messages that mean a take failed (the texts of the game, in its language)
+local TAKE_ERRORS = {}
+for _, name in ipairs({ "ERR_INV_FULL", "ERR_ITEM_MAX_COUNT", "ERR_MAIL_DATABASE_ERROR", "ERR_ITEM_UNIQUE_EQUIPPABLE",
+	"ERR_ITEM_MAX_LIMIT_CATEGORY_COUNT_EXCEEDED_IS", "ERR_ITEM_MAX_LIMIT_CATEGORY_SOCKETED_EXCEEDED_IS" }) do
+	if _G[name] then TAKE_ERRORS[_G[name]] = true end
+end
+events:SetScript("OnEvent", function(self, event, arg1, ...)
 	if event == "ADDON_LOADED" then
 		if arg1 == "MailBank" then
 			MailBankDB = MailBankDB or {}
@@ -752,8 +774,9 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		Sync()
 		Refresh()
 		if takeAll then C_Timer.After(0.2, ContinueTakeAll) end
-	elseif event == "MAIL_FAILED" or event == "UI_ERROR_MESSAGE" then
-		-- bags full, item unique, ... : stop taking
+	elseif event == "MAIL_FAILED" or (event == "UI_ERROR_MESSAGE" and busy > 0 and TAKE_ERRORS[(...)]) then
+		-- bags full, item unique, ... : stop taking (other error messages of the game are left alone;
+		-- UI_ERROR_MESSAGE gives the error type first, its text second)
 		if takeAll or busy > 0 then
 			busy, takeAll = 0, nil
 			Reread(true)
