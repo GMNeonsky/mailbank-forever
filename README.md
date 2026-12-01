@@ -122,15 +122,15 @@ Mail Bank works without any other addon. If you use the bag addon [Baganator](ht
 
 ## New version notice
 
-When someone in your guild has a newer Mail Bank than you, you get one line in the chat, once per session:
+When someone in your guild or in your group has a newer Mail Bank than you, you get one line in the chat, once per session:
 
 ```
 Mail Bank: a newer version 1.2 is out (you have 1.1). Download it from https://github.com/kopfik/mailbank-forever
 ```
 
-How it works: after login, Mail Bank tells its version number to the other copies of Mail Bank in your guild, in a hidden addon message (players do not see these in the chat). Whoever has a newer one tells it back. Nothing is downloaded or installed by itself, the game does not let addons do that. You update the same way as you installed it.
+How it works: after login, Mail Bank tells its version number to the other copies of Mail Bank in your guild, and when you join a group also to those in it (party, raid), in a hidden addon message (players do not see these in the chat). Whoever has a newer one tells it back. Nothing is downloaded or installed by itself, the game does not let addons do that. You update the same way as you installed it.
 
-This works only in a guild, and only from this version (1.1) on: older versions do not take part.
+This works only in a guild or a group, and only from version 1.1 on (in a group from version 1.2 on): older versions do not take part.
 
 ## Questions and problems
 
